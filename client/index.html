@@ -1,0 +1,1048 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SecureVault</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:#e8eef8;font-family:Arial,sans-serif}
+header{background:#172438;padding:15px 5%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2b3d55}
+.logo{color:#61b5ff;font-size:22px;font-weight:bold}
+.container{max-width:1100px;margin:25px auto;padding:0 18px 40px}
+.card{background:#172438;border:1px solid #2b3d55;border-radius:12px;padding:20px;margin-bottom:20px}
+h2{color:#61b5ff;margin-top:0}
+h3{color:#8fc6ff}
+input,textarea,select{width:100%;padding:11px;margin:6px 0 12px;border:1px solid #40536e;border-radius:7px;background:#0e1929;color:white;font-size:14px}
+textarea{min-height:90px}
+button{border:0;border-radius:7px;padding:11px 16px;background:#1976d2;color:white;cursor:pointer;margin:4px;font-weight:bold}
+button:hover{background:#258ce9}
+.secondary{background:#40536e}
+.green{background:#18865b}
+.danger{background:#b83d4b}
+.hidden{display:none!important}
+.status{padding:11px;border-radius:7px;margin:10px 0;background:#21364e;overflow-wrap:anywhere;font-size:13px}
+.status.ok{border:1px solid #23885e}
+.status.err{border:1px solid #c34c59}
+.small{color:#a9b9ce;font-size:12px}
+.hint{color:#8fb4dc;font-size:12px;line-height:1.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.file-item,.message-item{background:#0e1929;border:1px solid #344963;padding:12px;margin:10px 0;border-radius:8px;overflow-wrap:anywhere}
+.file-item strong,.message-item strong{color:#72bdff}
+label{color:#c8dcf0;font-size:13px;font-weight:bold}
+pre{background:#0e1929;padding:10px;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+a.home{color:#fff;text-decoration:none;background:#40536e;padding:10px 14px;border-radius:7px;font-size:13px}
+hr{border:0;border-top:1px solid #344963;margin:16px 0}
+#dashboard{display:none}
+.auth-box{max-width:450px;margin:45px auto}
+.auth-buttons{display:flex;flex-wrap:wrap;gap:6px}
+.auth-buttons button{flex:1}
+@media(max-width:600px){header{padding:12px 16px}.logo{font-size:18px}.container{margin-top:15px}.auth-box{margin:20px auto}}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">SECUREVAULT</div>
+    <div style="display:flex;gap:12px;align-items:center">
+        <span id="pageUser" class="small"></span>
+        <a class="home" href="/">MAIN PAGE</a>
+    </div>
+</header>
+
+<div class="container">
+
+<!-- LOGIN AND REGISTER -->
+<section id="authSection" class="card auth-box">
+
+    <h2>Welcome to SecureVault</h2>
+    <p class="small">Login to your account or create a new account.</p>
+
+    <label>Username</label>
+    <input id="username" placeholder="Enter username" autocomplete="username">
+
+    <label>Password</label>
+    <input id="password" type="password" placeholder="Enter password" autocomplete="current-password">
+
+    <div class="auth-buttons">
+        <button onclick="login()">Login</button>
+        <button class="green" onclick="register()">Create Account</button>
+    </div>
+
+    <hr>
+
+    <h3>Demo Account</h3>
+    <p class="small">Try SecureVault using the demo account.</p>
+    <p><strong>Username:</strong> demo</p>
+    <p><strong>Password:</strong> demo1234</p>
+
+    <button class="secondary" style="width:100%" onclick="demoLogin()">LOGIN WITH DEMO ACCOUNT</button>
+
+    <div id="authStatus" class="status hidden"></div>
+</section>
+
+
+<!-- DASHBOARD -->
+<section id="dashboard">
+
+    <div class="card">
+        <h2>Dashboard</h2>
+        <p>Logged in as: <strong id="currentUsername"></strong></p>
+        <button class="secondary" onclick="refreshAll()">Refresh</button>
+        <button class="danger" onclick="logout()">Logout</button>
+        <div id="mainStatus" class="status hidden"></div>
+    </div>
+
+    <div class="grid">
+
+        <!-- UPLOAD -->
+        <div class="card">
+            <h2>1. Encrypt & Upload</h2>
+            <p class="hint">Your file is encrypted in your browser using AES-256-GCM. The encryption key is downloaded separately to your PC.</p>
+            <input type="file" id="uploadFile">
+            <button class="green" onclick="encryptAndUpload()">Encrypt & Upload</button>
+            <div id="uploadStatus" class="status hidden"></div>
+        </div>
+
+        <!-- DECRYPT -->
+        <div class="card">
+            <h2>4. Decrypt File</h2>
+            <label>Encrypted file</label>
+            <input type="file" id="encryptedFile">
+
+            <label>JSON key file</label>
+            <input type="file" id="keyFile" accept=".json">
+
+            <button class="green" onclick="decryptFromFiles()">Decrypt with Key File</button>
+
+            <hr>
+
+            <label>Or paste JSON key from a message</label>
+            <textarea id="keyText" placeholder="Paste your SecureVault JSON key here"></textarea>
+            <button onclick="decryptFromMessageKey()">Decrypt with Pasted Key</button>
+
+            <div id="decryptStatus" class="status hidden"></div>
+        </div>
+
+    </div>
+
+    <!-- FILE LIST -->
+    <div class="card">
+        <h2>My Files & Shared Files</h2>
+        <button onclick="loadFiles()">Refresh Files</button>
+        <div id="fileList"></div>
+    </div>
+
+    <!-- SHARE -->
+    <div class="card">
+        <h2>2. Share File & 3. Send Key</h2>
+
+        <label>Select your uploaded file</label>
+        <select id="shareFileSelect">
+            <option value="">Load files first</option>
+        </select>
+
+        <label>Recipient username</label>
+        <input id="shareRecipient" placeholder="Example: user2">
+
+        <label>Matching JSON key file</label>
+        <input type="file" id="shareKeyFile" accept=".json">
+
+        <button class="green" onclick="shareFileAndSendKey()">Share File & Send Key</button>
+        <div id="shareStatus" class="status hidden"></div>
+    </div>
+
+    <!-- MESSAGES -->
+    <div class="card">
+        <h2>Messages</h2>
+
+        <label>Recipient username</label>
+        <input id="messageRecipient" placeholder="Example: user2">
+
+        <label>Message</label>
+        <textarea id="messageText" placeholder="Write your message"></textarea>
+
+        <button onclick="sendMessage()">Send Message</button>
+        <button class="secondary" onclick="loadMessages()">Refresh Messages</button>
+
+        <div id="messageStatus" class="status hidden"></div>
+
+        <hr>
+        <h3>Inbox & Sent Messages</h3>
+        <div id="messageList"></div>
+    </div>
+
+    <!-- USERS -->
+    <div class="card">
+        <h2>Registered Users</h2>
+        <button class="secondary" onclick="loadUsers()">Refresh Users</button>
+        <div id="userList"></div>
+    </div>
+
+</section>
+</div>
+
+<script>
+"use strict";
+
+/* ================= CONFIGURATION ================= */
+
+const API = window.location.origin;
+
+const PAGE_USER = window.location.pathname.includes("/user1")
+    ? "USER 1"
+    : window.location.pathname.includes("/user2")
+    ? "USER 2"
+    : "SECUREVAULT";
+
+document.getElementById("pageUser").textContent = PAGE_USER;
+
+
+/* ================= STATUS ================= */
+
+function showStatus(id, message, success = true) {
+    const el = document.getElementById(id);
+    el.classList.remove("hidden", "ok", "err");
+    el.classList.add(success ? "ok" : "err");
+    el.textContent = message;
+}
+
+function hideStatus(id) {
+    document.getElementById(id).classList.add("hidden");
+}
+
+
+/* ================= AUTHENTICATION ================= */
+
+function getToken() {
+    return sessionStorage.getItem("sv_token");
+}
+
+function getUsername() {
+    return sessionStorage.getItem("sv_user");
+}
+
+function authHeaders() {
+    return {
+        "Authorization": "Bearer " + (getToken() || "")
+    };
+}
+
+async function apiRequest(path, options = {}) {
+
+    let response;
+
+    try {
+        const headers = new Headers(options.headers || {});
+
+        if (getToken()) {
+            headers.set("Authorization", "Bearer " + getToken());
+        }
+
+        response = await fetch(API + path, {
+            ...options,
+            headers
+        });
+
+    } catch (error) {
+        throw new Error("Cannot connect to server. Start SecureVault from PowerShell and open it through http://127.0.0.1:8000.");
+    }
+
+    let data = null;
+
+    const type = response.headers.get("content-type") || "";
+
+    if (type.includes("application/json")) {
+        try {
+            data = await response.json();
+        } catch (e) {}
+    }
+
+    if (!response.ok) {
+        throw new Error(
+            data && data.detail
+                ? data.detail
+                : "Request failed: " + response.status
+        );
+    }
+
+    return data;
+}
+
+
+/* ================= LOGIN ================= */
+
+async function login() {
+
+    hideStatus("authStatus");
+
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (!username || !password) {
+        showStatus("authStatus", "Enter your username and password.", false);
+        return;
+    }
+
+    try {
+
+        const result = await apiRequest("/api/login", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({username, password})
+        });
+
+        startSession(result);
+
+    } catch (error) {
+        showStatus("authStatus", error.message, false);
+    }
+}
+
+
+/* ================= CREATE ACCOUNT ================= */
+
+async function register() {
+
+    hideStatus("authStatus");
+
+    const username = document.getElementById("username").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (!username || !password) {
+        showStatus("authStatus", "Enter a username and password.", false);
+        return;
+    }
+
+    if (password.length < 8) {
+        showStatus("authStatus", "Password must contain at least 8 characters.", false);
+        return;
+    }
+
+    try {
+
+        const result = await apiRequest("/api/register", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({username, password})
+        });
+
+        startSession(result);
+
+    } catch (error) {
+        showStatus("authStatus", error.message, false);
+    }
+}
+
+
+/* ================= DEMO LOGIN ================= */
+
+async function demoLogin() {
+
+    hideStatus("authStatus");
+
+    const username = "demo";
+    const password = "demo1234";
+
+    showStatus("authStatus", "Connecting to demo account...");
+
+    try {
+
+        // First try to create the demo account.
+        let result;
+
+        try {
+            result = await apiRequest("/api/register", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({username, password})
+            });
+
+        } catch (registerError) {
+
+            // If it already exists, log in instead.
+            result = await apiRequest("/api/login", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({username, password})
+            });
+        }
+
+        startSession(result);
+
+    } catch (error) {
+        showStatus("authStatus", "Demo login failed: " + error.message, false);
+    }
+}
+
+
+/* ================= SESSION ================= */
+
+function startSession(result) {
+
+    sessionStorage.setItem("sv_token", result.token);
+    sessionStorage.setItem("sv_user", result.username);
+
+    document.getElementById("authSection").style.display = "none";
+    document.getElementById("dashboard").style.display = "block";
+
+    document.getElementById("currentUsername").textContent = result.username;
+
+    refreshAll();
+}
+
+async function logout() {
+
+    try {
+        await apiRequest("/api/logout", {method: "POST"});
+    } catch (e) {}
+
+    sessionStorage.removeItem("sv_token");
+    sessionStorage.removeItem("sv_user");
+
+    location.reload();
+}
+
+async function restoreSession() {
+
+    if (!getToken() || !getUsername()) return;
+
+    try {
+
+        await apiRequest("/api/users");
+
+        document.getElementById("authSection").style.display = "none";
+        document.getElementById("dashboard").style.display = "block";
+        document.getElementById("currentUsername").textContent = getUsername();
+
+        refreshAll();
+
+    } catch (e) {
+
+        sessionStorage.removeItem("sv_token");
+        sessionStorage.removeItem("sv_user");
+    }
+}
+
+
+/* ================= FILE HELPERS ================= */
+
+function bytesToBase64(bytes) {
+    let binary = "";
+
+    for (let i = 0; i < bytes.length; i += 32768) {
+        binary += String.fromCharCode.apply(
+            null,
+            bytes.subarray(i, i + 32768)
+        );
+    }
+
+    return btoa(binary);
+}
+
+function base64ToBytes(value) {
+    const binary = atob(value);
+    const result = new Uint8Array(binary.length);
+
+    for (let i = 0; i < binary.length; i++) {
+        result[i] = binary.charCodeAt(i);
+    }
+
+    return result;
+}
+
+function downloadBlob(blob, filename) {
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = filename;
+
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function formatSize(size) {
+
+    if (size < 1024) return size + " B";
+    if (size < 1024 * 1024) return (size / 1024).toFixed(2) + " KB";
+
+    return (size / (1024 * 1024)).toFixed(2) + " MB";
+}
+
+
+/* ================= ENCRYPTION ================= */
+
+async function encryptFileInBrowser(file) {
+
+    if (!window.crypto || !crypto.subtle) {
+        throw new Error("Browser encryption is unavailable. Open SecureVault through localhost.");
+    }
+
+    const rawKey = crypto.getRandomValues(new Uint8Array(32));
+
+    const cryptoKey = await crypto.subtle.importKey(
+        "raw",
+        rawKey,
+        {name: "AES-GCM"},
+        false,
+        ["encrypt"]
+    );
+
+    const nonce = crypto.getRandomValues(new Uint8Array(12));
+
+    const original = await file.arrayBuffer();
+
+    const encrypted = await crypto.subtle.encrypt(
+        {name: "AES-GCM", iv: nonce, tagLength: 128},
+        cryptoKey,
+        original
+    );
+
+    const marker = new TextEncoder().encode("SVLT2");
+
+    const output = new Uint8Array(
+        marker.length + nonce.length + encrypted.byteLength
+    );
+
+    output.set(marker, 0);
+    output.set(nonce, marker.length);
+    output.set(new Uint8Array(encrypted), marker.length + nonce.length);
+
+    return {
+        encryptedBlob: new Blob([output], {type: "application/octet-stream"}),
+        rawKeyBase64: bytesToBase64(rawKey),
+        originalName: file.name
+    };
+}
+
+
+/* ================= DECRYPTION ================= */
+
+async function decryptBlob(blob, keyData) {
+
+    if (
+        !keyData ||
+        keyData.format !== "SecureVault-Key-v1" ||
+        keyData.algorithm !== "AES-256-GCM" ||
+        !keyData.key
+    ) {
+        throw new Error("Invalid SecureVault JSON key.");
+    }
+
+    const rawKey = base64ToBytes(keyData.key);
+
+    if (rawKey.length !== 32) {
+        throw new Error("Invalid encryption key.");
+    }
+
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+
+    const marker = new TextDecoder().decode(bytes.slice(0, 5));
+
+    if (marker !== "SVLT2") {
+        throw new Error("This is not a SecureVault encrypted file.");
+    }
+
+    const nonce = bytes.slice(5, 17);
+    const ciphertext = bytes.slice(17);
+
+    if (nonce.length !== 12 || ciphertext.length < 16) {
+        throw new Error("Encrypted file is incomplete.");
+    }
+
+    const cryptoKey = await crypto.subtle.importKey(
+        "raw",
+        rawKey,
+        {name: "AES-GCM"},
+        false,
+        ["decrypt"]
+    );
+
+    const decrypted = await crypto.subtle.decrypt(
+        {name: "AES-GCM", iv: nonce, tagLength: 128},
+        cryptoKey,
+        ciphertext
+    );
+
+    return new Blob([decrypted], {type: "application/octet-stream"});
+}
+
+
+/* ================= ENCRYPT AND UPLOAD ================= */
+
+async function encryptAndUpload() {
+
+    hideStatus("uploadStatus");
+
+    const file = document.getElementById("uploadFile").files[0];
+
+    if (!file) {
+        showStatus("uploadStatus", "Select a file first.", false);
+        return;
+    }
+
+    try {
+
+        showStatus("uploadStatus", "Encrypting file...");
+
+        const encrypted = await encryptFileInBrowser(file);
+
+        showStatus("uploadStatus", "Uploading encrypted file...");
+
+        const form = new FormData();
+
+        form.append(
+            "file",
+            encrypted.encryptedBlob,
+            encrypted.originalName + ".svault"
+        );
+
+        const result = await apiRequest("/api/files", {
+            method: "POST",
+            body: form
+        });
+
+        const keyData = {
+            format: "SecureVault-Key-v1",
+            algorithm: "AES-256-GCM",
+            filename: encrypted.originalName,
+            file_id: result.file_id,
+            key: encrypted.rawKeyBase64,
+            created_at: new Date().toISOString()
+        };
+
+        downloadBlob(
+            new Blob([JSON.stringify(keyData, null, 2)], {
+                type: "application/json"
+            }),
+            encrypted.originalName + ".svkey.json"
+        );
+
+        document.getElementById("uploadFile").value = "";
+
+        showStatus(
+            "uploadStatus",
+            "Upload successful! Your encryption key has been downloaded. Keep it safe."
+        );
+
+        await loadFiles();
+
+    } catch (error) {
+        showStatus("uploadStatus", error.message, false);
+    }
+}
+
+
+/* ================= FILE LIST ================= */
+
+async function loadFiles() {
+
+    const list = document.getElementById("fileList");
+    const select = document.getElementById("shareFileSelect");
+
+    list.textContent = "Loading files...";
+    select.innerHTML = '<option value="">Select a file</option>';
+
+    try {
+
+        const result = await apiRequest("/api/files");
+
+        list.innerHTML = "";
+
+        const files = result.files || [];
+
+        if (files.length === 0) {
+            list.textContent = "No files uploaded yet.";
+            return;
+        }
+
+        files.forEach(file => {
+
+            const item = document.createElement("div");
+            item.className = "file-item";
+
+            const title = document.createElement("strong");
+            title.textContent = file.original_filename;
+
+            const info = document.createElement("p");
+            info.className = "small";
+
+            info.textContent =
+                "Owner: " + file.owner +
+                " | Size: " + formatSize(file.file_size) +
+                " | Date: " + file.created_at;
+
+            const button = document.createElement("button");
+            button.textContent = "Download Encrypted";
+
+            button.onclick = () =>
+                downloadEncrypted(file.id, file.original_filename);
+
+            item.append(title, info, button);
+            list.appendChild(item);
+
+            if (file.owner === getUsername()) {
+
+                const option = document.createElement("option");
+
+                option.value = file.id;
+                option.textContent = file.original_filename;
+
+                select.appendChild(option);
+            }
+        });
+
+    } catch (error) {
+        list.textContent = error.message;
+    }
+}
+
+
+/* ================= DOWNLOAD ================= */
+
+async function downloadEncrypted(fileId, filename) {
+
+    try {
+
+        const response = await fetch(
+            API + "/api/files/" + encodeURIComponent(fileId) + "/download",
+            {headers: authHeaders()}
+        );
+
+        if (!response.ok) {
+            throw new Error("Download failed: " + response.status);
+        }
+
+        const blob = await response.blob();
+
+        downloadBlob(blob, filename + ".svault");
+
+        showStatus("mainStatus", "Encrypted file downloaded.");
+
+    } catch (error) {
+        showStatus("mainStatus", error.message, false);
+    }
+}
+
+
+/* ================= SHARE FILE AND KEY ================= */
+
+async function shareFileAndSendKey() {
+
+    hideStatus("shareStatus");
+
+    const fileId = document.getElementById("shareFileSelect").value;
+    const recipient = document.getElementById("shareRecipient").value.trim();
+    const keyFile = document.getElementById("shareKeyFile").files[0];
+
+    if (!fileId || !recipient || !keyFile) {
+        showStatus("shareStatus", "Select a file, recipient and matching key file.", false);
+        return;
+    }
+
+    try {
+
+        const keyData = JSON.parse(await keyFile.text());
+
+        if (keyData.format !== "SecureVault-Key-v1") {
+            throw new Error("Invalid key file.");
+        }
+
+        if (keyData.file_id !== fileId) {
+            throw new Error("The key does not match the selected file.");
+        }
+
+        await apiRequest(
+            "/api/files/" + encodeURIComponent(fileId) + "/share",
+            {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({recipient})
+            }
+        );
+
+        const message =
+            "SECUREVAULT FILE KEY\n" +
+            "File ID: " + fileId + "\n" +
+            "Filename: " + keyData.filename + "\n\n" +
+            JSON.stringify(keyData, null, 2);
+
+        await apiRequest("/api/messages", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({recipient, message})
+        });
+
+        showStatus(
+            "shareStatus",
+            "File shared and encryption key sent to " + recipient + "."
+        );
+
+        document.getElementById("shareKeyFile").value = "";
+
+        await loadMessages();
+
+    } catch (error) {
+        showStatus("shareStatus", error.message, false);
+    }
+}
+
+
+/* ================= MESSAGES ================= */
+
+async function sendMessage() {
+
+    hideStatus("messageStatus");
+
+    const recipient = document.getElementById("messageRecipient").value.trim();
+    const message = document.getElementById("messageText").value.trim();
+
+    if (!recipient || !message) {
+        showStatus("messageStatus", "Enter recipient and message.", false);
+        return;
+    }
+
+    try {
+
+        await apiRequest("/api/messages", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({recipient, message})
+        });
+
+        document.getElementById("messageText").value = "";
+
+        showStatus("messageStatus", "Message sent.");
+
+        await loadMessages();
+
+    } catch (error) {
+        showStatus("messageStatus", error.message, false);
+    }
+}
+
+
+async function loadMessages() {
+
+    const list = document.getElementById("messageList");
+
+    list.textContent = "Loading messages...";
+
+    try {
+
+        const result = await apiRequest("/api/messages");
+
+        list.innerHTML = "";
+
+        const messages = result.messages || [];
+
+        if (messages.length === 0) {
+            list.textContent = "No messages yet.";
+            return;
+        }
+
+        messages.forEach(message => {
+
+            const item = document.createElement("div");
+            item.className = "message-item";
+
+            const heading = document.createElement("strong");
+            heading.textContent =
+                message.sender + " → " + message.recipient;
+
+            const date = document.createElement("p");
+            date.className = "small";
+            date.textContent = message.created_at;
+
+            const body = document.createElement("pre");
+            body.textContent = message.message;
+
+            const copy = document.createElement("button");
+            copy.className = "secondary";
+            copy.textContent = "Copy Message";
+
+            copy.onclick = async () => {
+                try {
+                    await navigator.clipboard.writeText(message.message);
+                    showStatus("messageStatus", "Message copied.");
+                } catch (e) {
+                    showStatus("messageStatus", "Could not copy message.", false);
+                }
+            };
+
+            const useKey = document.createElement("button");
+            useKey.textContent = "Use as Decryption Key";
+
+            useKey.onclick = () => {
+
+                const match = message.message.match(/\{[\s\S]*\}/);
+
+                if (!match) {
+                    showStatus("messageStatus", "No JSON key found.", false);
+                    return;
+                }
+
+                document.getElementById("keyText").value = match[0];
+
+                showStatus(
+                    "decryptStatus",
+                    "Key copied into the decryption box. Select the encrypted file and decrypt."
+                );
+
+                document.getElementById("encryptedFile").scrollIntoView({
+                    behavior: "smooth"
+                });
+            };
+
+            item.append(heading, date, body, copy, useKey);
+
+            list.appendChild(item);
+        });
+
+    } catch (error) {
+        list.textContent = error.message;
+    }
+}
+
+
+/* ================= USERS ================= */
+
+async function loadUsers() {
+
+    const list = document.getElementById("userList");
+
+    list.textContent = "Loading users...";
+
+    try {
+
+        const result = await apiRequest("/api/users");
+
+        list.innerHTML = "";
+
+        const users = result.users || [];
+
+        if (users.length === 0) {
+            list.textContent = "No other registered users.";
+            return;
+        }
+
+        users.forEach(user => {
+
+            const item = document.createElement("div");
+            item.className = "file-item";
+
+            const name = document.createElement("strong");
+            name.textContent = user.username;
+
+            const button = document.createElement("button");
+            button.textContent = "Message";
+
+            button.onclick = () => {
+                document.getElementById("messageRecipient").value = user.username;
+                document.getElementById("messageText").focus();
+            };
+
+            item.append(name, button);
+            list.appendChild(item);
+        });
+
+    } catch (error) {
+        list.textContent = error.message;
+    }
+}
+
+
+/* ================= DECRYPT WITH FILES ================= */
+
+async function decryptFromFiles() {
+
+    hideStatus("decryptStatus");
+
+    const encrypted = document.getElementById("encryptedFile").files[0];
+    const keyFile = document.getElementById("keyFile").files[0];
+
+    if (!encrypted || !keyFile) {
+        showStatus("decryptStatus", "Select encrypted file and JSON key file.", false);
+        return;
+    }
+
+    try {
+
+        const keyData = JSON.parse(await keyFile.text());
+
+        showStatus("decryptStatus", "Decrypting file...");
+
+        const output = await decryptBlob(encrypted, keyData);
+
+        downloadBlob(output, keyData.filename || "decrypted_file");
+
+        showStatus("decryptStatus", "File successfully decrypted.");
+
+    } catch (error) {
+        showStatus("decryptStatus", "Decryption failed: " + error.message, false);
+    }
+}
+
+
+/* ================= DECRYPT WITH MESSAGE KEY ================= */
+
+async function decryptFromMessageKey() {
+
+    hideStatus("decryptStatus");
+
+    const encrypted = document.getElementById("encryptedFile").files[0];
+    const text = document.getElementById("keyText").value.trim();
+
+    if (!encrypted || !text) {
+        showStatus("decryptStatus", "Select encrypted file and paste the JSON key.", false);
+        return;
+    }
+
+    try {
+
+        const match = text.match(/\{[\s\S]*\}/);
+        const json = match ? match[0] : text;
+
+        const keyData = JSON.parse(json);
+
+        showStatus("decryptStatus", "Decrypting file...");
+
+        const output = await decryptBlob(encrypted, keyData);
+
+        downloadBlob(output, keyData.filename || "decrypted_file");
+
+        showStatus("decryptStatus", "File successfully decrypted.");
+
+    } catch (error) {
+        showStatus("decryptStatus", "Decryption failed: " + error.message, false);
+    }
+}
+
+
+/* ================= REFRESH ================= */
+
+async function refreshAll() {
+
+    await Promise.allSettled([
+        loadFiles(),
+        loadMessages(),
+        loadUsers()
+    ]);
+}
+
+
+/* ================= START ================= */
+
+restoreSession();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+﻿server/data/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+*.svkey.json
+*.svault
